@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * SIVREE のロゴタイプ（文字を図形にしたもの）を作る。値は BRAND.md の「ロゴタイプの標準値」。
+ * Sivree のロゴタイプ（文字を図形にしたもの）を作る。値は BRAND.md の「ロゴタイプの標準値」。
  * 書体ファイルと opentype.js はリポジトリに入れていないので、作業用のフォルダに取ってきて渡す（BRAND.md の手順）。
- * 使い方: node brand/build-wordmark.mjs <Urbanist 600 の .woff か .ttf> <opentype.js を入れたフォルダ>
+ * 使い方: node brand/build-wordmark.mjs <Source Serif 4 700 の .woff か .ttf> <opentype.js を入れたフォルダ>
  * 出力: brand/wordmark.svg, brand/wordmark-white.svg, brand/lockup.svg, brand/lockup-white.svg, brand/og-image.svg と、ヘッダー用の値
  */
 import { createRequire } from 'node:module';
@@ -17,9 +17,9 @@ if (!fontFile || !opentypeDir) {
 const opentype = createRequire(join(resolve(opentypeDir), 'x.js'))('opentype.js');
 
 // 1em = 1000。字間は「全体の字間 + 組ごとの調整」で、最後の文字の後ろには付けない
-const LETTERS = ['S', 'I', 'V', 'R', 'E', 'E'];
-const TRACKING = 0.04;
-const PAIRS = [0, 0, 0, 0, 0]; // S-I, I-V, V-R, R-E, E-E（調整が要る組があれば足す）
+const LETTERS = ['S', 'i', 'v', 'r', 'e', 'e']; // 2026-11-30 から小文字まじり（大文字だけで字間を広げた組み方をやめた）
+const TRACKING = 0;
+const PAIRS = [0, 0, 0, 0, 0]; // S-i, i-v, v-r, r-e, e-e（調整が要る組があれば足す）
 const CAP = 728; // 大文字の高さ（1em = 1000 のうち）。書体が替わっても、文字の大きさの基準をそろえる
 const EM = 1000;
 const INK = '#1d1d1f'; // 本文の色（styles.css の --text）と同じ
@@ -42,8 +42,13 @@ function layout(x0, baseline) {
 
 const box = layout(0, 0).getBoundingBox();
 const width = box.x2 - box.x1;
-const height = box.y2 - box.y1;
-const d = layout(-box.x1, -box.y1).toPathData(1);
+// 上下の枠は、大文字の帯（ベースラインから大文字の高さまで）の中心を枠の中心にそろえる。
+// i の点が大文字より高く出るので、枠をそのままにするとシンボルと並べたときに文字が下がって見える
+const capMid = -CAP / 2;
+const half = Math.max(capMid - box.y1, box.y2 - capMid);
+const top = capMid - half;
+const height = 2 * half;
+const d = layout(-box.x1, -top).toPathData(1);
 const round = (n) => Math.round(n * 10) / 10;
 
 const wordmark = (fill) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${round(width)} ${round(height)}" role="img" aria-label="Sivree"><path fill="${fill}" d="${d}"/></svg>\n`;
@@ -59,14 +64,18 @@ const markBody = (ink, accent) => {
     + c(PITCH, 2 * PITCH, accent);
 };
 
-// 横組み: シンボルの高さ 0.8em、間 0.42em。文字の高さ 0.748em
+// 横組み: シンボルの高さ 0.8em、間 0.42em。文字の高さは実行時に表示する
 const MARK = 0.8 * EM;
 const GAP = 0.42 * EM;
 const markScale = MARK / MW;
 const textX = MARK + GAP;
 const textY = (MARK - height) / 2;
 const lockupWidth = textX + width;
-const lockup = (ink, accent) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${round(lockupWidth)} ${round(MARK)}" role="img" aria-label="Sivree">
+// 横組みの上下は、シンボルと文字の墨の範囲（i の点を含む）を囲む
+const lockupTop = Math.min(0, textY + box.y1 - top);
+const lockupHeight = Math.max(MARK, textY + box.y2 - top) - lockupTop;
+const lockupViewBox = `0 ${round(lockupTop)} ${round(lockupWidth)} ${round(lockupHeight)}`;
+const lockup = (ink, accent) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${lockupViewBox}" role="img" aria-label="Sivree">
   <g transform="scale(${round(markScale * 1000) / 1000})">${markBody(ink, accent)}</g>
   <path transform="translate(${round(textX)} ${round(textY)})" fill="${ink}" d="${d}"/>
 </svg>\n`;
@@ -92,12 +101,12 @@ const tabIconSvg = () => {
 
 // 共有画像 1200×630: 薄い灰の面の中央に横組み（幅 880）
 const ogWidth = 880;
-const ogHeight = round((ogWidth * MARK) / lockupWidth);
+const ogHeight = round((ogWidth * lockupHeight) / lockupWidth);
 const lockupInner = lockup(INK, ACCENT).replace(/^<svg[^>]*>\n/, '').replace(/<\/svg>\n$/, '');
 const ogImage = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="${PAPER}"/>
   <!-- 横組み（brand/lockup-white.svg と同じ図形）を中央に置く。brand/build-wordmark.mjs が作る -->
-  <svg x="${(1200 - ogWidth) / 2}" y="${round((630 - ogHeight) / 2)}" width="${ogWidth}" height="${ogHeight}" viewBox="0 0 ${round(lockupWidth)} ${round(MARK)}">
+  <svg x="${(1200 - ogWidth) / 2}" y="${round((630 - ogHeight) / 2)}" width="${ogWidth}" height="${ogHeight}" viewBox="${lockupViewBox}">
 ${lockupInner}  </svg>
 </svg>
 `;

@@ -205,7 +205,7 @@ svg {
   letter-spacing: 0.02em;
 }
 
-/* ロゴ: 「3・2・1」のシンボル（6つの四角、最後の1つだけ緑青）＋大文字の文字（BRAND.md）。文字の中身は「Sivree」のまま、見た目だけを大文字にする */
+/* ロゴ: 「3・2・1」のシンボル（6つの四角、最後の1つだけ緑青）＋文字「Sivree」（BRAND.md） */
 .brand-title {
   margin-top: 3px;
   display: flex;
@@ -214,10 +214,10 @@ svg {
   font-size: 1.62rem; /* 2026-11-20: 1.45rem から約12%大きく */
 }
 
-/* ロゴタイプ（Urbanist 600 を図形にしたもの。作り方と字間の値は BRAND.md） */
+/* ロゴタイプ（Source Serif 4 700 の「Sivree」を図形にしたもの。作り方の値は BRAND.md）。上下は大文字の帯の中心が枠の中心になるように余白を足してある */
 .brand-wordmark {
-  width: 3.4874em;
-  height: 0.7535em;
+  width: 3.3541em;
+  height: 0.9186em;
   flex: none;
   fill: currentColor;
 }
