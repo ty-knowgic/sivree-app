@@ -44,7 +44,7 @@ function device({ storage = {}, profile = { regions: ['JP'], marker: 'initial' }
       return node;
     };
   }
-  const bump = () => w.localStorage.setItem('sivry.profile.updatedAt', String(Math.max(Date.now(), Number(w.localStorage.getItem('sivry.profile.updatedAt')) + 1)));
+  const bump = (floor = 0) => w.localStorage.setItem('sivry.profile.updatedAt', String(Math.max(Date.now(), floor, Number(w.localStorage.getItem('sivry.profile.updatedAt')) + 1)));
   w.fetch = async (url, options = {}) => {
     if (drive.hook) await drive.hook(url, options, w);
     const json = (body, status = 200, headers = {}) => {
@@ -95,7 +95,9 @@ function device({ storage = {}, profile = { regions: ['JP'], marker: 'initial' }
     popups,
     events,
     get profile() { return profile; },
-    edit(change) { profile = { ...profile, ...change }; bump(); },
+    // 利用者の変更は、いまドライブにある設定より後に起きている。同じミリ秒に並ぶと、同期はドライブの側を新しいと見なすので
+    // （sync.js の laterLocal は「より後」で比べる）、速い CI では時計次第で結果が変わっていた。1 ミリ秒後ろへずらして、実際の順番どおりにする
+    edit(change) { profile = { ...profile, ...change }; bump((Date.parse(remote()?.savedAt) || 0) + 1); },
     /** 押した操作の中で呼ぶ（その間だけログイン画面を開ける） */
     tap(fn) { gesture = true; try { return fn(); } finally { gesture = false; } },
     /** 同じ端末でページを開き直す（localStorage と設定はそのまま） */
