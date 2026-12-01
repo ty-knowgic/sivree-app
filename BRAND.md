@@ -1,24 +1,26 @@
 # Sivree のブランド
 
-2026-10-20 に、ロゴの方向を決めて、ヘッダー・アイコン・共有画像を差し替えた。**2026-11-20 にシンボルを「3・2・1」に替え、色を緑青にした**（旧: 括弧と点、藍）。これが正で、変えるときはここを更新する。
+2026-10-20 に、ロゴの方向を決めて、ヘッダー・アイコン・共有画像を差し替えた。**2026-11-20 にシンボルを「3・2・1」に替え、色を緑青にした**（旧: 括弧と点、藍）。**2026-11-30 に文字を Source Serif 4 700 の「Sivree」に替えた**（旧: Urbanist 600 の「SIVREE」）。これが正で、変えるときはここを更新する。
 
 ## 名前
 - **Sivree**（SIV-ree）。旧名 Sivry（2026-10-12 に sieve「ふるい」と voice のような響きから造語）を、読み方が綴りで決まるように改めた名前（BACKLOG の「名前を Sivree に変更」）。
 - 意味の核は「ノイズをふるい落として、一次情報だけを残す」。
 
 ## ロゴ（2026-10-20 決定、シンボルは 2026-11-20 に変更）
-- **文字: SIVREE**（大文字。2026-10-29 から図形にしたロゴタイプ。下の「ロゴタイプの標準値」）。画面の中の文章・規約・UI の表記は「Sivree」のまま。ヘッダーは、ロゴタイプの SVG を `aria-hidden` で見せ、隣に見えない文字「Sivree」（`.visually-hidden`）を置いている（スクリーンリーダーは「Sivree」と読む）。
+- **文字: Sivree**（小文字まじり。2026-10-29 から図形にしたロゴタイプ。2026-11-30 までは大文字の「SIVREE」。下の「ロゴタイプの標準値」）。画面の中の文章・規約・UI の表記も「Sivree」。ヘッダーは、ロゴタイプの SVG を `aria-hidden` で見せ、隣に見えない文字「Sivree」（`.visually-hidden`）を置いている（スクリーンリーダーは「Sivree」と読む）。
 - **シンボル: 3・2・1**（2026-11-20）。逆三角に並べた6つの四角（3・2・1）。上2段は文字色の薄い濃淡（32%、62%）、最後の1つだけが緑青。「大量の情報を一次情報の1件に絞る」動作の図で、逆三角は V（ふるいの断面）でもある。四角は 24、間 5、角丸 1.5（全体 82×82）。
 - 変えた理由: 旧シンボル（括弧と点）は、藍の面の中央に白い丸という構図が国旗に似て見える、と指摘があったため。縮小して確かめた限り丸だけには潰れなかったが、構図の類似は残る。新しいシンボルは、中央の丸・赤を使わず、図形を文字の太さに近づけた。比較した4案と色の検討は `brand/proposals/index.html`（案1「3・2・1」、案2「V の先」、案3「引用の括弧」、案4「交わり」）。
 - 外した案: 旧括弧と点、なめらかな S、ドットの S、角ばった S（「5」と同じ形）、案2〜4、「ふるい板」（小さいサイズで見づらい）。
 - 作り方の原則: シンボルも文字も図形にする。端末の書体に左右されない。
 
-### ロゴタイプの標準値（2026-10-29 決定、書体は 2026-11-20 に Urbanist 600 へ変更）
-- 書体: **Urbanist 600**（OFL。輪郭を図形にして配布してよい）。直立。旧 Inter 700 は、曲線が角張り、S・R の端が平らで、字を詰めていたため硬く「ギザギザ」に見えると指摘があり外した。比較した候補（Outfit 500/600、Urbanist 600、Plus Jakarta Sans 600、Manrope 600、Figtree 600）は `brand/proposals/typeface.html`。
-- 字間（1em に対する値）: 全体 **+0.04em**。組ごとの調整はなし（`PAIRS` はすべて 0）。最後の E の後ろには付けない。書体のカーニング表は使わない。
+### ロゴタイプの標準値（2026-10-29 決定、書体は 2026-11-30 に Source Serif 4 700 へ変更）
+- 書体: **Source Serif 4 700**（Adobe、OFL。輪郭を図形にして配布してよい）。直立のセリフ体。小文字まじりの「Sivree」。法律事務所・調査機関・学術誌に近い、落ち着いた権威感をねらう。アプリの本文はゴシックのままで、セリフ体はロゴだけ。
+- 外した書体: Urbanist 600 の大文字（2026-11-20〜30）は、縦線が字の高さの15%と細く、大文字だけで字間を広げた組み方もあって「一昔前の素人ウェブサービス」に見えると指摘があった。その前の Inter 700 は、曲線が角張り、S・R の端が平らで硬く「ギザギザ」に見えた。2026-11-30 に比べた10案（現行だった Urbanist 600 と、Urbanist 800、Plus Jakarta Sans 700、Manrope 800、Public Sans 700、Geist 700、Instrument Sans 700、IBM Plex Sans 600、Hanken Grotesk 700、Source Serif 4 700）は `brand/proposals/wordmark-weight.html`、2026-11-20 の比較は `brand/proposals/typeface.html`。
+- 字間（1em に対する値）: **0**。組ごとの調整はなし（`PAIRS` はすべて 0）。opentype.js で読んだ限り、この5組に書体のカーニングはない。
+- 上下の枠: i の点が大文字より高く出るので、大文字の帯（ベースラインから大文字の高さまで）の中心が枠の中心になるよう、下に余白を足す。ヘッダーで `align-items: center` にしたとき、S の中心がシンボルの中心にそろう。
 - 大文字の高さは 1em の 0.728（`CAP`）にそろえる。書体を替えても、文字の大きさの基準が変わらない。
 - 色: 本文と同じ黒 **#1d1d1f**（`--text`）。暗い背景では白（#f5f5f7）。ヘッダーでは `currentColor` で明暗に追従。
-- 横組み（シンボル＋文字）: ヘッダーと同じ比率。文字の大きさ 1em に対して、シンボル 0.8em、間 0.42em、文字の高さ 0.7535em（S の上下のはみ出しを含む）。
+- 横組み（シンボル＋文字）: ヘッダーと同じ比率。文字の大きさ 1em に対して、シンボル 0.8em、間 0.42em、ロゴタイプの枠の高さ 0.9186em（上の余白を含む。墨は i の点から S の下のはみ出しまで）。横組みの SVG は i の点が切れないよう、viewBox の上を広げてある。
 - 作り直すときは `brand/build-wordmark.mjs` の値を変えて実行する（下の「作り直す手順」）。値を変えたら、この表と `public/index.html` の SVG を一緒に更新する。
 
 ## 製品の性格
@@ -30,7 +32,7 @@
 | 物 | 場所 | 内容 |
 |---|---|---|
 | ヘッダー | `public/index.html`（`.brand-title`）、`public/styles.css` | インライン SVG のシンボル（6つの `rect`。上2段は `currentColor` の薄い濃淡、最後の1つは `var(--brand-accent)`）＋ロゴタイプの SVG（`.brand-wordmark`、`currentColor`）＋見えない文字「Sivree」（`.visually-hidden`）。明暗に追従。詳細画面では非表示（戻るボタンに替わる） |
-| ロゴタイプ | `brand/wordmark.svg`（黒）、`brand/wordmark-white.svg`（白） | SIVREE の文字だけ。透明の背景 |
+| ロゴタイプ | `brand/wordmark.svg`（黒）、`brand/wordmark-white.svg`（白） | Sivree の文字だけ。透明の背景 |
 | 横組み | `brand/lockup.svg`（黒）、`brand/lockup-white.svg`（白） | シンボル＋ロゴタイプ。単色。透明の背景 |
 | ロゴタイプとアイコンの作成 | `brand/build-wordmark.mjs` | wordmark・lockup・mark・`icon-32.svg`・`og-image.svg`・`public/icon.svg` を作り、ヘッダー用の viewBox と高さを表示する |
 | アプリアイコン | `brand/icon-app.svg`（元）、`public/icon-180/192/512.png` | 1024 の全面塗り。薄い灰（#f5f5f7）の地に、黒と緑青の「3・2・1」。図形は中央の約 60%（Android の maskable の安全域に収まる）。地を黒にしないのは、利用者の画面の設定を尊重するため |
@@ -55,12 +57,12 @@ qlmanage -t -s 1200 -o <出力先> brand/og-image.svg    # 1200×1200 で出る�
 sips --cropToHeightWidth 630 1200 --cropOffset 285 0 <og-image.png>
 ```
 
-ロゴタイプ（Urbanist とツールはリポジトリに入れず、作業用のフォルダに取ってくる）:
+ロゴタイプ（Source Serif 4 とツールはリポジトリに入れず、作業用のフォルダに取ってくる）:
 ```bash
-curl -s -A "Mozilla/5.0 (Windows NT 6.1) AppleWebKit/534.30 (KHTML, like Gecko) Safari/534.30" "https://fonts.googleapis.com/css2?family=Urbanist:wght@600"   # 出力の /* latin */ の .woff の URL を取る
-curl -s -o <作業用>/urbanist-600-latin.woff <その URL>
+curl -s -A "Mozilla/5.0 (Windows NT 6.1) AppleWebKit/534.30 (KHTML, like Gecko) Safari/534.30" "https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@700"   # 出力の /* latin */ の .woff の URL を取る
+curl -s -o <作業用>/source-serif-4-700-latin.woff <その URL>
 (cd <作業用> && npm install --ignore-scripts opentype.js@1.3.4)
-node brand/build-wordmark.mjs <作業用>/urbanist-600-latin.woff <作業用>
+node brand/build-wordmark.mjs <作業用>/source-serif-4-700-latin.woff <作業用>
 ```
 `icon.svg`・`icon-app.svg`・`icon-32.svg`・`og-image.svg`・lockup・mark も同時に作り直される（シンボルの値は `build-wordmark.mjs` の先頭近く）。ヘッダーの文字の大きさは `.brand-title` の `font-size`（2026-11-20 に 1.45rem から 1.62rem へ約12%拡大。行の高さ `min-height` は 60px から 68px）。表示された viewBox と path を `public/index.html` の `.brand-wordmark` に、高さを `public/styles.css` の `.brand-wordmark` に写す（幅 = 高さ × viewBox の幅 ÷ viewBox の高さ）。`brand/og-image.svg` も作り直されるので、上の qlmanage と sips で `public/og-image.png` を作り直す。
 
@@ -73,7 +75,7 @@ node brand/build-wordmark.mjs <作業用>/urbanist-600-latin.woff <作業用>
 
 ## 商標との関係（法的な助言ではありません）
 - 出願は、一般に文字そのもの（標準文字）で出すほうが、書体や大文字・小文字の違いを含めて「Sivree」を守りやすい。ロゴは確定してから別に出せる。出願する国と区分は未決（BACKLOG）。
-- 「SIVREE」はロゴの上での見せ方。文章・規約・画面の文字は「Sivree」のままにする。
+- ロゴも文章・規約・画面の文字も「Sivree」（2026-11-30 から。それまでロゴだけ大文字の「SIVREE」だった）。
 
 ## まだ（未決・未了）
 - GitHub のソーシャルプレビュー（1280×640）。リポジトリの設定で手動で入れる。
