@@ -32,10 +32,10 @@ const version = (process.env.SIVREE_ASSET_VERSION ?? process.env.GITHUB_SHA)?.sl
 const versioned = html
   // static-api.js runs first so the article data request starts before the other scripts run
   .replace('<script src="i18n.js" defer>', '<script src="static-api.js" defer></script>\n    <script src="i18n.js" defer>')
-  .replace(/(<script src="(?:i18n|saved|interest|sync|static-api|app)\.js)"/g, `$1?v=${version}"`)
+  .replace(/(<script src="(?:i18n|saved|interest|sync|static-api|app|analytics)\.js)"/g, `$1?v=${version}"`)
   .replace('href="styles.css"', `href="styles.css?v=${version}"`);
 await writeFile(indexPath, versioned);
-const shellFiles = ['index.html', 'i18n.js', 'saved.js', 'interest.js', 'sync.js', 'static-api.js', 'app.js', 'styles.css'].map(name => `${name}?v=${version}`).concat(
+const shellFiles = ['index.html', 'i18n.js', 'saved.js', 'interest.js', 'sync.js', 'static-api.js', 'app.js', 'analytics.js', 'styles.css'].map(name => `${name}?v=${version}`).concat(
   (await readdir(path.join(root, 'public/locales'))).filter(name => name.endsWith('.json')).map(name => `locales/${name}?v=${version}`));
 const worker = (await readFile(path.join(root, 'public/sw.js'), 'utf8'))
   .replace('__SIVREE_SHELL_VERSION__', version)
