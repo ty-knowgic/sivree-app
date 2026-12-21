@@ -2683,6 +2683,65 @@ a.sheet-option { box-sizing: border-box; text-decoration: none; }
 
 .sheet-actions .primary-action { flex: 1; max-width: none; }
 
+/* ホーム画面に追加 */
+.install-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 12px 8px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.install-card img { flex: none; border-radius: 10px; border: 1px solid var(--line); }
+
+.install-card-text { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.35; overflow-wrap: anywhere; }
+
+.install-card-text strong { font-size: 0.92rem; }
+
+.install-card-text span { color: var(--text-2); font-size: 0.78rem; }
+
+.install-card-add {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.install-card-close { flex: none; }
+
+.install-carry { margin: 12px 0 0; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-2); }
+
+.sheet h3 { margin: 14px 0 0; font-size: 0.95rem; }
+
+.install-carry h3 { margin-top: 0; }
+
+.install-carry p { margin: 6px 0 10px; color: var(--text-2); font-size: 0.82rem; line-height: 1.55; }
+
+.install-carry .secondary-button, .install-wide { width: 100%; }
+
+.install-carry .secondary-button:disabled { opacity: 0.6; }
+
+.install-wide { max-width: none; margin-top: 12px; }
+
+.install-steps { margin: 10px 0 0; padding-left: 22px; line-height: 1.6; font-size: 0.92rem; }
+
+.install-steps li { margin-bottom: 8px; }
+
+.install-share-icon { width: 20px; height: 20px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.onb-restore .paste-box { margin-top: 12px; }
+
 /* 設定の「関心の調整」 */
 .adjustments { margin: 0 0 18px; }
 

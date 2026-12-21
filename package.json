@@ -31,6 +31,7 @@
     "test:visit": "node scripts/test-visit.mjs",
     "test:reading": "node scripts/test-reading.mjs",
     "test:onboarding": "node scripts/test-onboarding.mjs",
+    "test:install": "node scripts/test-install.mjs",
     "test:hashtags": "node scripts/test-hashtags.mjs",
     "test:refresh": "node scripts/test-refresh.mjs",
     "test:feeds": "tsx scripts/test-feeds.ts",

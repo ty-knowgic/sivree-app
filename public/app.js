@@ -133,7 +133,7 @@ const VISIT_GAP = 30 * 60 * 1000;
 const CITE_FORMAT_KEY = 'sivree:citeFormat';
 const READ_KEY = 'sivree:read';
 const READ_LIMIT = 300;
-const INSTALL_HINT_KEY = 'sivree:installHint';
+const INSTALL_DISMISSED_KEY = 'sivree:installDismissed';
 // 記事の画面で選べる引用の書式（資料用と CSV は、保存した記事の一覧からの書き出しだけ）
 const CITE_FORMATS = ['plain', 'apa', 'markdown', 'bibtex', 'ris'];
 const SAVED_FORMATS = ['plain', 'brief', 'ai', 'apa', 'markdown', 'bibtex', 'ris', 'csv'];
@@ -325,6 +325,11 @@ function updateProfile(change) {
   });
   profileWrites = run.catch(() => {});
   return run;
+}
+
+/** コピーした設定を読み込む。貼り付けた設定に保存した記事がなくても（古い設定のコピーなど）、この端末の保存した記事は消さない */
+function importProfile(parsed) {
+  return updateProfile(current => ({ ...parsed, savedItems: SivreeSaved.mergeSavedItems(parsed.savedItems, current.savedItems) }));
 }
 
 // ---------- 保存した記事と引用 ----------
@@ -830,6 +835,182 @@ async function handleAiClick(event) {
       if (error?.name !== 'AbortError') await copyText(sheet.text, t('AIに渡す文をコピーしました'));
     }
   }
+}
+
+// ---------- ホーム画面に追加 ----------
+
+// 対応するブラウザ（Android の Chrome など）は、追加の確認画面を出すための合図を送ってくる。取っておいて、ボタンのタップの中で出す
+let installPrompt = null;
+let installSheet = null;
+
+const isStandalone = () => Boolean(window.matchMedia?.('(display-mode: standalone)').matches) || navigator.standalone === true;
+const isPhone = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) < 600;
+
+/** 追加の手順が違う環境の区別。in-app はほかのアプリの中のブラウザ */
+function installPlatform() {
+  const ua = navigator.userAgent;
+  // iPad は Mac を名乗るので、タッチできるかで見分ける
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger|LinkedInApp|Twitter|\bGSA\/|; wv\)/.test(ua) || (ios && !/Safari\//.test(ua))) return 'in-app';
+  if (ios) return /CriOS|FxiOS|EdgiOS/.test(ua) ? 'ios-other' : 'ios-safari';
+  return /Android/.test(ua) ? 'android' : 'other';
+}
+
+/** 追加の手段があるか。スマートフォンと iPad では手順を案内でき、パソコンではブラウザが合図を送ったときだけ */
+function canOfferInstall() {
+  if (isStandalone()) return false;
+  return Boolean(installPrompt) || isPhone() || installPlatform().startsWith('ios');
+}
+
+function installDismissed() {
+  try { return Boolean(localStorage.getItem(INSTALL_DISMISSED_KEY)); } catch { return true; }
+}
+
+function dismissInstallCard() {
+  try { localStorage.setItem(INSTALL_DISMISSED_KEY, new Date().toISOString()); } catch { /* 保存できなければ今回だけ閉じる */ }
+  document.getElementById('installCard')?.remove();
+}
+
+/**
+ * スマートフォンのブラウザで2回目以降に開いたとき、一覧の上にカードを出す。閉じるか追加するまで出し続ける。
+ * 一覧を読み始めた後にカードがずれないよう、最初の記事を表示する前に置く
+ */
+function showInstallCard() {
+  if (document.getElementById('installCard') || lastVisit === 0 || !isPhone() || !canOfferInstall() || installDismissed()) return;
+  const card = document.createElement('section');
+  card.id = 'installCard';
+  card.className = 'install-card';
+  card.setAttribute('aria-labelledby', 'installCardTitle');
+  card.innerHTML = `
+    <img src="${escapeHtml(new URL('icon-192.png', appAssetBase).href)}" alt="" width="44" height="44">
+    <div class="install-card-text">
+      <strong id="installCardTitle">${escapeHtml(t('ホーム画面に追加'))}</strong>
+      <span>${escapeHtml(t('ブラウザを開かずに、アイコンから起動できます。'))}</span>
+    </div>
+    <button class="install-card-add" type="button" data-install="open">${escapeHtml(t('追加'))}</button>
+    <button class="icon-button install-card-close" type="button" data-install="dismiss" aria-label="${escapeHtml(t('閉じる'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  card.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-install]');
+    if (!button) return;
+    if (button.dataset.install === 'dismiss') dismissInstallCard();
+    else startInstall(button);
+  });
+  listView.prepend(card);
+}
+
+/** 表示言語を切り替えたときなど、出ているカードを作り直す */
+function refreshInstallCard() {
+  if (!document.getElementById('installCard')) return;
+  document.getElementById('installCard').remove();
+  showInstallCard();
+}
+
+/** 確認画面を出せるブラウザではそのまま出し、出せない環境では手順を見せる */
+async function startInstall(trigger) {
+  if (!installPrompt) { openInstallSheet(trigger); return; }
+  const prompt = installPrompt;
+  installPrompt = null; // 合図は一度しか使えない
+  try {
+    prompt.prompt(); // タップの中で呼ぶ必要があるので、この前に await を置かない
+    const choice = await prompt.userChoice;
+    if (choice?.outcome === 'accepted') dismissInstallCard();
+  } catch {
+    openInstallSheet(trigger);
+  }
+}
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  const section = settingsView.querySelector('.install-section');
+  if (section) section.hidden = false;
+});
+
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  dismissInstallCard();
+  closeInstallSheet(false);
+  const section = settingsView.querySelector('.install-section');
+  if (section) section.hidden = true;
+});
+
+function openInstallSheet(trigger) {
+  if (installSheet) return;
+  const platform = installPlatform();
+  installSheet = { platform, trigger, profileText: '' };
+  const root = document.createElement('div');
+  root.id = 'installSheet';
+  root.className = 'sheet-backdrop';
+  root.addEventListener('click', handleInstallClick);
+  document.body.appendChild(root);
+  document.body.classList.add('has-sheet');
+  renderInstallSheet();
+  // iPhone はタップの中で待ちを挟むとコピーできないので、設定は先に読んでおく
+  const sheet = installSheet;
+  if (platform.startsWith('ios') && !state.needsOnboarding) {
+    fetch('/api/profile').then(response => (response.ok ? response.json() : null)).then((profile) => {
+      if (!profile || installSheet !== sheet) return;
+      sheet.profileText = JSON.stringify(profile);
+      const button = root.querySelector('[data-install-action="copy-settings"]');
+      if (button) button.disabled = false;
+    }).catch(() => {});
+  }
+}
+
+function closeInstallSheet(restoreFocus = true) {
+  const trigger = installSheet?.trigger;
+  installSheet = null;
+  document.getElementById('installSheet')?.remove();
+  document.body.classList.remove('has-sheet');
+  if (restoreFocus && trigger?.isConnected) trigger.focus();
+}
+
+const SHARE_ICON = '<svg class="install-share-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+
+function renderInstallSheet() {
+  const root = document.getElementById('installSheet');
+  if (!installSheet || !root) return;
+  const { platform } = installSheet;
+  const steps = list => `<ol class="install-steps">${list.map(step => `<li>${step}</li>`).join('')}</ol>`;
+  const text = key => escapeHtml(t(key));
+  let body;
+  if (platform.startsWith('ios')) {
+    const carry = state.needsOnboarding ? '' : `
+      <section class="install-carry">
+        <h3>${text('先に設定をコピー')}</h3>
+        <p>${text('ホーム画面版には、今の設定と保存した記事が引き継がれないことがあります。コピーしておくと、最初の画面の「貼り付けて復元」で戻せます。読んだ記事の履歴は引き継がれません。')}</p>
+        <button class="secondary-button" type="button" data-install-action="copy-settings" ${installSheet.profileText ? '' : 'disabled'}>${text('設定をコピー')}</button>
+      </section>
+      <h3>${text('次に、ホーム画面に追加')}</h3>`;
+    const share = platform === 'ios-safari'
+      ? text('Safari の共有ボタンを押します。見当たらないときは「…」の中にあります。')
+      : text('ブラウザの共有ボタンを押します。');
+    body = `${carry}${steps([`${share} ${SHARE_ICON}`, text('「ホーム画面に追加」を選びます。見当たらないときは一覧を下へ送るか「もっと見る」を押します。'), text('右上の「追加」を押します。')])}`;
+  } else if (platform === 'in-app') {
+    body = `
+      <p class="sheet-hint">${text('このアプリの中のブラウザからは、追加できないことがあります。アドレスをコピーして、Safari（Android は Chrome）で開いてください。')}</p>
+      <button class="primary-action install-wide" type="button" data-install-action="copy-url">${text('アドレスをコピー')}</button>`;
+  } else {
+    body = steps([text('ブラウザのメニュー（⋮ や ≡）を開きます。'), text('「ホーム画面に追加」か「アプリをインストール」を選びます。')]);
+  }
+  root.innerHTML = `
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="installSheetTitle">
+      <div class="sheet-head">
+        <h2 id="installSheetTitle">${text('ホーム画面に追加')}</h2>
+        <button class="icon-button" type="button" data-install-action="close" aria-label="${text('閉じる')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      ${body}
+    </div>`;
+  root.querySelector('[data-install-action="close"]')?.focus();
+}
+
+function handleInstallClick(event) {
+  if (!installSheet) return;
+  if (event.target.id === 'installSheet') { closeInstallSheet(); return; }
+  const action = event.target.closest('[data-install-action]')?.dataset.installAction;
+  if (action === 'close') closeInstallSheet();
+  else if (action === 'copy-settings') copyText(installSheet.profileText, t('設定をコピーしました'));
+  else if (action === 'copy-url') copyText(new URL(location.pathname, location.href).href, t('アドレスをコピーしました'));
 }
 
 /** 記事の「関心がない…」を開くボタン（サンプル記事には出さない） */
@@ -1890,9 +2071,9 @@ function handleInterestSubmit(event) {
 
 // Esc で閉じる。Tab は画面の中だけを回る
 document.addEventListener('keydown', (event) => {
-  const root = document.getElementById('interestSheet') ?? document.getElementById('aiSheet');
-  if (!root || !(interestSheet || aiSheet)) return;
-  if (event.key === 'Escape') { event.preventDefault(); if (aiSheet) closeAiSheet(); else closeInterestSheet(); return; }
+  const root = document.getElementById('interestSheet') ?? document.getElementById('aiSheet') ?? document.getElementById('installSheet');
+  if (!root || !(interestSheet || aiSheet || installSheet)) return;
+  if (event.key === 'Escape') { event.preventDefault(); if (aiSheet) closeAiSheet(); else if (installSheet) closeInstallSheet(); else closeInterestSheet(); return; }
   if (event.key !== 'Tab') return;
   const focusable = [...root.querySelectorAll('button:not(:disabled), input, [href]')];
   if (!focusable.length) return;
@@ -1902,7 +2083,7 @@ document.addEventListener('keydown', (event) => {
   else if (!event.shiftKey && (document.activeElement === last || !root.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
 });
 
-window.addEventListener('hashchange', () => { closeInterestSheet(false); closeAiSheet(false); });
+window.addEventListener('hashchange', () => { closeInterestSheet(false); closeAiSheet(false); closeInstallSheet(false); });
 
 detailView.addEventListener('click', (event) => {
   if (currentDetail?.item) {
@@ -2306,6 +2487,8 @@ function toggleChoice(button, selected) {
 const ONBOARDING_STEPS = ['regions', 'categories', 'topics'];
 const onboarding = { step: 1, regions: [], categories: [], topics: [] };
 let onboardingSyncing = false;
+// ホーム画面版で、自動の貼り付けが使えないときに手で貼る欄を出す
+let onboardingPasteBox = false;
 
 function renderOnboarding() {
   const key = ONBOARDING_STEPS[onboarding.step - 1];
@@ -2321,6 +2504,17 @@ function renderOnboarding() {
   onboardingView.innerHTML = `
     <div class="onb-inner">
       <div class="onb-language">${renderLanguageSelect()}</div>
+      ${onboarding.step === 1 && isStandalone() ? `
+        <section class="onb-restore" aria-label="${escapeHtml(t('ブラウザで使っていた設定がありますか？'))}">
+          <h2>${escapeHtml(t('ブラウザで使っていた設定がありますか？'))}</h2>
+          <p>${escapeHtml(t('ブラウザで「設定をコピー」してから押すと、質問への回答は不要です。'))}</p>
+          <button class="secondary-button" type="button" data-action="paste-profile" ${onboardingSyncing ? 'disabled' : ''}>${escapeHtml(t('貼り付けて復元'))}</button>
+          ${onboardingPasteBox ? `
+            <div class="paste-box">
+              <textarea rows="4" spellcheck="false" aria-label="${escapeHtml(t('設定を貼り付け'))}" placeholder="${escapeHtml(t('コピーした設定をここに貼り付けます'))}"></textarea>
+              <button class="secondary-button" type="button" data-action="import-profile">${escapeHtml(t('読み込む'))}</button>
+            </div>` : ''}
+        </section>` : ''}
       ${onboarding.step === 1 && window.SivreeSync?.available ? `
         <section class="onb-restore" aria-label="${escapeHtml(t('ほかの端末でお使いですか？'))}">
           <h2>${escapeHtml(t('ほかの端末でお使いですか？'))}</h2>
@@ -2375,7 +2569,20 @@ onboardingView.addEventListener('click', async (event) => {
     return;
   }
   const action = event.target.closest('[data-action]')?.dataset.action;
-  if (action === 'restore-profile' && !onboardingSyncing) {
+  if (action === 'paste-profile') {
+    let text = '';
+    try {
+      // iPhone はタップの中で読む必要があるので、この前に await を置かない
+      text = await navigator.clipboard.readText();
+    } catch { /* 許可されなければ、下の欄に手で貼ってもらう */ }
+    if (!await restoreFromText(text)) {
+      onboardingPasteBox = true;
+      renderOnboarding();
+      onboardingView.querySelector('.paste-box textarea')?.focus();
+    }
+  } else if (action === 'import-profile') {
+    if (!await restoreFromText(onboardingView.querySelector('.paste-box textarea').value)) showToast(t('設定の形式が正しくありません'));
+  } else if (action === 'restore-profile' && !onboardingSyncing) {
     onboardingSyncing = true;
     // Start authorization inside this tap, before awaiting anything (Safari).
     const pending = runSync(() => window.SivreeSync.connect());
@@ -2422,24 +2629,48 @@ onboardingView.addEventListener('click', async (event) => {
         })
       });
       if (!response.ok) throw new Error('save');
-      state.needsOnboarding = false;
-      document.body.classList.remove('is-onboarding');
-      onboardingView.hidden = true;
-      onboardingView.innerHTML = '';
-      state.tab = FOR_YOU_TAB;
-      state.subgroupByTab = {};
-      state.sourceTypeByTab = {};
-      saveListState();
-      await reloadFilters();
-      location.hash = '#/';
-      route();
-      refreshNews();
+      await leaveOnboarding();
     } catch {
       event.target.disabled = false;
       showToast(t('保存できませんでした'));
     }
   }
 });
+
+/** 初回の質問を終えて（回答するか、設定を復元して）一覧に移る */
+async function leaveOnboarding() {
+  state.needsOnboarding = false;
+  document.body.classList.remove('is-onboarding');
+  onboardingView.hidden = true;
+  onboardingView.innerHTML = '';
+  onboardingPasteBox = false;
+  state.tab = FOR_YOU_TAB;
+  state.subgroupByTab = {};
+  state.sourceTypeByTab = {};
+  state.items = [];
+  saveListState();
+  await reloadFilters();
+  location.hash = '#/';
+  route();
+  refreshNews();
+}
+
+/** 初回の画面で、コピーした設定から復元する。設定のコピーでなければ何も変えずに false を返す */
+async function restoreFromText(text) {
+  let profile;
+  try {
+    const parsed = JSON.parse(String(text).trim());
+    // 別の用途でコピーした内容や、中身の無いオブジェクトは読み込まない
+    if (!Array.isArray(parsed?.regions) || !parsed.regions.length || !Array.isArray(parsed.topics)) return false;
+    profile = await importProfile({ ...parsed, onboarded: true });
+  } catch {
+    return false;
+  }
+  setSaved(profile.savedItems);
+  showToast(t('設定を読み込みました'));
+  await leaveOnboarding().catch(() => {});
+  return true;
+}
 
 // ---------- マイニュースの設定 ----------
 
@@ -2902,6 +3133,12 @@ function renderSettingsExtras() {
   const feedback = template => `${FEEDBACK_URL}?template=${template}`;
   return `
     <section class="settings-extra">
+      ${isStandalone() ? '' : `
+        <div class="install-section" ${canOfferInstall() ? '' : 'hidden'}>
+          <h2 class="settings-subtitle">${escapeHtml(t('ホーム画面に追加'))}</h2>
+          <p class="settings-note">${escapeHtml(t('ブラウザを開かずに、アイコンから起動できます。'))}</p>
+          <div class="extra-actions"><button class="secondary-button" type="button" data-action="install-app">${escapeHtml(t('ホーム画面に追加'))}</button></div>
+        </div>`}
       <h2 class="settings-subtitle">${escapeHtml(t('設定の持ち運び'))}</h2>
       <p class="settings-note">${escapeHtml(t('保存済みの設定（地域・分野、情報源、関心トピック、非表示にした記事、保存した記事）をコピーして、別の端末に貼り付けられます。アカウントやサーバーへの保存はありません。'))}</p>
       <div class="extra-actions">
@@ -3161,6 +3398,7 @@ async function switchLanguage(lang) {
   if (inSettings && settingsPane === 'topics') collectSettings();
   await setLang(lang);
   updateToday();
+  refreshInstallCard();
   if (!onboardingView.hidden) {
     document.title = `${t('ようこそ')} | Sivree`;
     renderOnboarding();
@@ -3265,6 +3503,8 @@ settingsView.addEventListener('click', async (event) => {
     const index = Number(event.target.closest('.topic-editor').dataset.index);
     profileDraft.topics.splice(index, 1);
     renderSettings();
+  } else if (action === 'install-app') {
+    await startInstall(event.target.closest('[data-action]'));
   } else if (action === 'copy-settings') {
     try {
       const text = JSON.stringify(await fetch('/api/profile').then(r => r.json()));
@@ -3282,8 +3522,7 @@ settingsView.addEventListener('click', async (event) => {
     try {
       const parsed = JSON.parse(text);
       window.SivreeSync?.prepare();
-      // 貼り付けた設定に保存した記事がなくても（古い設定のコピーなど）、この端末の保存した記事は消さない
-      await updateProfile(current => ({ ...parsed, savedItems: SivreeSaved.mergeSavedItems(parsed.savedItems, current.savedItems) }));
+      await importProfile(parsed);
       showToast(t('設定を読み込みました'));
       await reloadFilters().catch(() => {});
       state.items = [];
@@ -3582,25 +3821,6 @@ document.addEventListener('visibilitychange', () => {
   if (Date.now() - lastUpdateCheck > STALE_AFTER) checkForUpdates();
 });
 
-/**
- * スマートフォンのブラウザで2回目以降に開いたとき、ホーム画面への追加を一度だけ案内する
- * （ブラウザを立ち上げてアドレスを開く手間が、使わなくなる一番の理由になるため）
- */
-function offerInstallHint() {
-  try {
-    const standalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
-    const phone = window.matchMedia?.('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
-    if (standalone || !phone || lastVisit === 0 || localStorage.getItem(INSTALL_HINT_KEY)) return;
-    localStorage.setItem(INSTALL_HINT_KEY, new Date().toISOString());
-  } catch {
-    return;
-  }
-  setTimeout(() => {
-    if (document.querySelector('.toast')) return;
-    showToast(t('共有メニューの「ホーム画面に追加」で、ブラウザを開かずに1タップで起動できます。'));
-  }, 2500);
-}
-
 // An open app can discover new data too, without changing the active list.
 setInterval(() => {
   if (document.visibilityState === 'visible' && !state.needsOnboarding && Date.now() - lastUpdateCheck > STALE_AFTER) checkForUpdates();
@@ -3630,7 +3850,8 @@ function updateToday() {
     syncButton.hidden = false;
     showToast(t('ドライブの設定をまだ確認していません'), { label: t('今すぐ同期'), run: syncFromTap });
   }
+  // 記事を表示する前に置く（後から出すと、読み始めたカードがずれる）
+  if (!state.needsOnboarding) showInstallCard();
   if (!state.needsOnboarding) await refreshNews();
   prepareOfflineShell();
-  if (!state.needsOnboarding && state.config?.static) offerInstallHint();
 })();
